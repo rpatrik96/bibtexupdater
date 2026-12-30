@@ -539,6 +539,28 @@ class TestOpenReviewNoteToCandidateRecord:
         rec = openreview_note_to_candidate_record(note)
         assert rec.year == 2020
 
+    @pytest.mark.parametrize(
+        "venue,venueid,year,expected",
+        [
+            ("COLM", "colmweb.org/COLM/2024/Conference", None, 2024),
+            ("COLM", ["colmweb.org/COLM/2024/Conference"], None, 2024),
+            ("COLM", "colmweb.org/COLM/2024/Conference", "2023", 2023),
+            ("COLM 2023", "colmweb.org/COLM/2024/Conference", None, 2023),
+            ("COLM", "colmweb.org/COLM/2024-track/Conference", None, None),
+            ("COLM", "colmweb.org/COLM/2024/2025/Conference", None, None),
+            ("COLM", "openreview.net/Public_Article/2024", None, None),
+            ("COLM", "openreview.net/Archive/2024", None, None),
+            ("CoRR", "dblp.org/journals/corr/2024", None, None),
+            ("COLM", "colmweb.org/COLM/2024/Conference/Rejected", None, None),
+        ],
+    )
+    def test_venueid_year_is_a_fallback(self, venue, venueid, year, expected):
+        note = _v2_note("X", ["A B"], ["~A_B1"], venue=venue, venueid=venueid, year=year)
+        rec = openreview_note_to_candidate_record(note)
+        assert rec.year == expected
+        if expected == 2024:
+            assert rec.journal == "COLM"
+
     def test_none_on_no_title(self):
         note = _v2_note("", ["A B"], ["~A_B1"])
         assert openreview_note_to_candidate_record(note) is None

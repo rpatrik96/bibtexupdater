@@ -1019,10 +1019,17 @@ def openreview_note_to_candidate_record(note: dict[str, Any]) -> PublishedRecord
     # almost always embed one ("ICLR 2024", "NeurIPS 2023 Conference"). Recover it
     # so the record can positively confirm the entry's claimed year instead of
     # leaving it unconfirmable -- resolve what can be resolved.
+    acceptance = openreview_acceptance(note)
     if year is None and venue:
-        m = re.search(r"\b(19|20)\d{2}\b", str(venue))
+        m = _OR_YEAR_RE.search(venue)
         if m:
             year = int(m.group(0))
+        elif raw_venueid and acceptance not in (OR_NOT_ACCEPTED, OR_PREPRINT):
+            # COLM puts the edition only in its id (colmweb.org/COLM/2024/Conference).
+            # Require a single unambiguous year in a complete path segment.
+            years = {int(part) for part in raw_venueid.split("/")[1:] if _OR_YEAR_RE.fullmatch(part)}
+            if len(years) == 1:
+                year = years.pop()
 
     return PublishedRecord(
         doi=None,
@@ -1033,7 +1040,7 @@ def openreview_note_to_candidate_record(note: dict[str, Any]) -> PublishedRecord
         type="conference",
         structured_names=all_structured,
         order_reliable=True,
-        acceptance=openreview_acceptance(note),
+        acceptance=acceptance,
     )
 
 
